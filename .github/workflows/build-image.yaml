@@ -34,30 +34,25 @@ jobs:
           cat skywalker_chunk_aa skywalker_chunk_ab > my_skywalker_kernel.kpart
           
           # 2. Installera ENDAST de absolut nödvändigaste paketen utan rekommenderat extrakt
-          sudo apt-get update || true
+          sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             jq wget unzip curl zip pv parted debootstrap systemd-container \
-            pcregrep cgpt vboot-kernel-utils vboot-utils binfmt-support \
+            pcre2-utils cgpt vboot-kernel-utils vboot-utils binfmt-support \
+            qemu-user qemu-user-binfmt \
             arch-test dosfstools e2fsprogs binwalk cpio lz4
 
-          # 3. Hämta enbart den specifika ARM64-binären manuellt för chroot-miljön
-          sudo mkdir -p /usr/bin
-          sudo wget -q https://github.com -O /usr/bin/qemu-aarch64-static
-          sudo chmod +x /usr/bin/qemu-aarch64-static
+          # 3. Aktivera binfmt för ARM64-emulering i chroot-miljön
           sudo update-binfmts --enable || true
 
           # 4. Skapa arbetskataloger
           mkdir -p data/rootfs
           
-          # 5. Tvinga byggmiljön och skripten att ignorera dolda chroot/systemd-varningar
-          sed -i 's/set -e/set +e/g' *.sh 2>/dev/null || true
-          
-          # 6. Bygg operativsystemets basfiler (Debian Bookworm ARM64)
-          sudo ./build_rootfs.sh data/rootfs bookworm > /dev/null || true
+          # 5. Bygg operativsystemets basfiler (Debian Bookworm ARM64)
+          sudo ./build_rootfs.sh data/rootfs bookworm arch=arm64
 
-          # 7. Generera diskavbildningen direkt via build.sh 
+          # 6. Generera diskavbildningen direkt via build.sh 
           # Din råa dumpade kpart skickas direkt in i slutbakningen
-          sudo ./build.sh data/shimboot_skywalker.bin my_skywalker_kernel.kpart data/rootfs || true
+          sudo ./build.sh data/shimboot_skywalker.bin my_skywalker_kernel.kpart data/rootfs arch=arm64
 
           # Verifiera att filen faktiskt skapades innan den zippas
           if [ -f data/shimboot_skywalker.bin ]; then
