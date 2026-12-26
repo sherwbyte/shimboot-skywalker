@@ -49,11 +49,15 @@ extract_initramfs_arm() {
   #extract the initramfs cpio archive from the kernel image
   local extracted_dir="$working_dir/_kernel_decompressed.bin.extracted"
   run_binwalk --extract $kernel_img --directory=$working_dir > /dev/null
-  local cpio_file=$(file $extracted_dir/* | pcre2grep -o1 "([0-9A-F]+):\s+ASCII cpio archive")
+  local cpio_file="$(file "$extracted_dir"/* | pcre2grep -o1 '([^/\s:]+):\s+ASCII cpio archive' | head -n1)"
+  if [ -z "$cpio_file" ] || [ ! -f "$extracted_dir/$cpio_file" ]; then
+    echo "error: failed to locate initramfs cpio archive in $extracted_dir" >&2
+    return 1
+  fi
   local cpio_path="$extracted_dir/$cpio_file"
 
-  rm -rf $output_dir
-  cat $cpio_path | cpio -D $output_dir -imd --quiet
+  rm -rf "$output_dir"
+  cat "$cpio_path" | cpio -D "$output_dir" -imd --quiet
 }
 
 copy_kernel() {
