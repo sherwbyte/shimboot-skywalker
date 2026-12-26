@@ -85,9 +85,9 @@ if [ ! "$disable_base_pkgs" ]; then
   echo "ALGO=lzo" >> /etc/default/zramswap
   echo "PERCENT=100" >> /etc/default/zramswap
 
-  #update apt-file cache
+  #update apt cache without fetching heavy Contents (deb) indexes via apt-file
   if which apt-file >/dev/null; then
-    apt-file update
+    apt-get -o Acquire::IndexTargets::deb::Contents-deb::DefaultEnabled=false update
   else #old versions of command-not-found did not use apt-file
     apt-get update
   fi

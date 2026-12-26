@@ -44,15 +44,19 @@ jobs:
           # 3. Aktivera binfmt för ARM64-emulering i chroot-miljön
           sudo update-binfmts --enable || true
 
-          # 4. Skapa arbetskataloger
+          # 4. Skapa arbetskataloger och visa disk/RAM inför bygget
           mkdir -p data/rootfs
+          df -h
+          free -h
           
           # 5. Bygg operativsystemets basfiler (Debian Bookworm ARM64)
-          sudo ./build_rootfs.sh data/rootfs bookworm arch=arm64
+          sudo DEBUG=1 ./build_rootfs.sh data/rootfs bookworm arch=arm64
 
           # 6. Generera diskavbildningen direkt via build.sh 
           # Din råa dumpade kpart skickas direkt in i slutbakningen
-          sudo ./build.sh data/shimboot_skywalker.bin my_skywalker_kernel.kpart data/rootfs arch=arm64
+          df -h
+          free -h
+          sudo DEBUG=1 ./build.sh data/shimboot_skywalker.bin my_skywalker_kernel.kpart data/rootfs arch=arm64
 
           # Verifiera att filen faktiskt skapades innan den zippas
           if [ -f data/shimboot_skywalker.bin ]; then
