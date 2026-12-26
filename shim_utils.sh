@@ -60,6 +60,12 @@ copy_kernel() {
   local shim_path="$1"
   local kernel_dir="$2"
 
+  if [[ "$shim_path" == *.kpart ]] || [ "$(head -c 8 "$shim_path" 2>/dev/null)" = "CHROMEOS" ]; then
+    echo "detected raw ChromeOS kernel partition, copying directly"
+    dd if="$shim_path" of="$kernel_dir/kernel.bin" bs=1M status=progress
+    return
+  fi
+
   local shim_loop=$(create_loop "${shim_path}")
   local kernel_loop="${shim_loop}p2" #KERN-A should always be p2
 
