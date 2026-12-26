@@ -13,10 +13,10 @@ fi
 release_name="$2"
 packages="$3"
 
-hostname="$4"
-root_passwd="$5"
-username="$6"
-user_passwd="$7"
+hostname="${4:-$hostname}"
+root_passwd="${5:-$root_passwd}"
+username="${6:-$username}"
+user_passwd="${7:-$user_passwd}"
 enable_root="$8"
 disable_base_pkgs="$9"
 arch="${10}"
@@ -94,8 +94,11 @@ if [ ! "$disable_base_pkgs" ]; then
 fi
 
 #set up hostname and username
-if [ ! "$hostname" ]; then
-  read -p "Enter the hostname for the system: " hostname
+if [ -z "$hostname" ]; then
+  if [ -t 0 ]; then
+    read -p "Enter the hostname for the system [skywalker]: " hostname
+  fi
+  hostname="${hostname:-skywalker}"
 fi
 echo "${hostname}" > /etc/hostname
 tee -a /etc/hosts << END
@@ -114,8 +117,11 @@ apt-get install -y $packages
 #disable selinux to prevent a harmless error from showing up during the boot
 echo "SELINUX=disabled" >> /etc/selinux/config
 
-if [ ! $username ]; then
-  read -p "Enter the username for the user account: " username
+if [ -z "$username" ]; then
+  if [ -t 0 ]; then
+    read -p "Enter the username for the user account [user]: " username
+  fi
+  username="${username:-user}"
 fi
 useradd -m -s /bin/bash -G sudo $username
 
@@ -138,6 +144,9 @@ else
   usermod -a -G sudo $username
 fi
 
+if [ -z "$user_passwd" ] && [ ! -t 0 ]; then
+  user_passwd="user"
+fi
 echo "Enter a user password:"
 set_password "$username" "$user_passwd"
 
