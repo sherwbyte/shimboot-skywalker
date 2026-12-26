@@ -48,6 +48,22 @@ jobs:
           mkdir -p data/rootfs
           df -h
           free -h
+
+          # 4b. Snabbtest av kernelextraktion (~5s) innan det långa rootfs-bygget
+          echo ">>> Fast check: testing kernel & initramfs extraction..."
+          sudo bash -ex -c '
+            . ./common.sh
+            . ./image_utils.sh
+            . ./shim_utils.sh
+            rm -rf /tmp/test_shim_initramfs /tmp/test_kernel.img
+            extract_initramfs_full "$(realpath -m my_skywalker_kernel.kpart)" /tmp/test_shim_initramfs /tmp/test_kernel.img arm64
+            test -s /tmp/test_kernel.img
+            test -d /tmp/test_shim_initramfs
+            test -n "$(ls -A /tmp/test_shim_initramfs)"
+            ls -la /tmp/test_shim_initramfs | head -n 20
+            rm -rf /tmp/test_shim_initramfs /tmp/test_kernel.img
+          '
+          echo ">>> Fast check OK!"
           
           # 5. Bygg operativsystemets basfiler (Debian Bookworm ARM64)
           sudo DEBUG=1 ./build_rootfs.sh data/rootfs bookworm arch=arm64
